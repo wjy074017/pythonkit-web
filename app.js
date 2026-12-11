@@ -34,9 +34,10 @@ const AI_ACTIONS = {
 };
 const AI_MAX_MESSAGES = 20;
 const CDN_BASES = [
-  'https://cdn.npmmirror.com/packages/pyodide/0.28.0/files/',
   'https://fastly.jsdelivr.net/pyodide/v0.28.0/full/',
-  'https://unpkg.com/pyodide@0.28.0/'
+  'https://unpkg.com/pyodide@0.28.0/',
+  // npmmirror 的 files CDN 不带 CORS 头，跨域 import 会被浏览器拒绝，只能最后兜底
+  'https://cdn.npmmirror.com/packages/pyodide/0.28.0/files/'
 ];
 
 const $ = function (id) { return document.getElementById(id); };
