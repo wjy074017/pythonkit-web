@@ -34,10 +34,11 @@ const AI_ACTIONS = {
 };
 const AI_MAX_MESSAGES = 20;
 const CDN_BASES = [
-  // 优先同源自带（把 pyodide/ 目录一起部署，最快最稳，不依赖第三方 CDN）
-  new URL('pyodide/', location.href).href,
-  'https://fastly.jsdelivr.net/pyodide/v0.28.0/full/',
+  // unpkg 实测国内最快（约 3MB/s），且带 CORS 头
   'https://unpkg.com/pyodide@0.28.0/',
+  'https://fastly.jsdelivr.net/pyodide/v0.28.0/full/',
+  // 同源目录（如果部署了 pyodide/ 就作为本地兜底）
+  new URL('pyodide/', location.href).href,
   // npmmirror 的 files CDN 不带 CORS 头，跨域 import 会被浏览器拒绝，只能最后兜底
   'https://cdn.npmmirror.com/packages/pyodide/0.28.0/files/'
 ];
