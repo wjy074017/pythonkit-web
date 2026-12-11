@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#0E1A24">
+  <title>PythonKit Web</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('pythonkit-web.theme.v1') || 'system';
+        var dark = pref === 'dark' || (pref !== 'light' && (!window.matchMedia || window.matchMedia('(prefers-color-scheme: dark)').matches));
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        var scale = 100;
+        try {
+          var saved = Number(localStorage.getItem('pythonkit-web.fontScale.v1'));
+          if (saved >= 70 && saved <= 130) scale = Math.round(saved);
+        } catch (e1) {}
+        document.documentElement.style.setProperty('--code-font-size', (13 * scale / 100).toFixed(2) + 'px');
+        document.documentElement.style.setProperty('--code-line-height', (21 * scale / 100).toFixed(2) + 'px');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#0E1A24' : '#F7F9FB');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="logo.png" alt="" aria-hidden="true">
+        <span class="brand-name">PythonKit</span>
+      </div>
+      <div class="runtime-status is-ready" id="topRuntimeStatus" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span class="runtime-status-text" id="topRuntimeText">Python 3.14.10</span>
+      </div>
+      <button class="topbar-settings" id="settingsBtn" type="button" aria-label="设置" title="设置">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="main">
+      <section class="panel is-active" id="panelCode" role="tabpanel" aria-labelledby="tabBtnCode">
+        <div class="code-bar">
+          <button class="file-tab is-current" id="fileMenuBtn" type="button" aria-label="打开文件列表" title="打开文件列表">
+            <span class="file-tab-name" id="currentFileName">hello.py</span>
+          </button>
+          <button class="file-tab-add" id="newFileBtn" type="button" aria-label="新建文件" title="新建文件">＋</button>
+        </div>
+        <div class="editor-shell" id="editorShell">
+          <div class="line-numbers" id="lineNumbers" aria-hidden="true"></div>
+          <div class="editor-wrap">
+            <pre class="code-highlight" id="codeHighlight" aria-hidden="true"><code id="codeHighlightCode"></code></pre>
+            <textarea class="code-editor" id="codeEditor" wrap="soft" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Python 代码编辑区" placeholder="在这里写 Python 代码……"></textarea>
+          </div>
+        </div>
+        <div class="editor-status">
+          <span id="cursorPos">行 1，列 1</span>
+          <span class="status-sep">·</span>
+          <span id="saveStatus">已保存</span>
+        </div>
+        <div class="code-actions">
+          <button class="btn btn-primary btn-run" id="runBtn" type="button">▶ 运行</button>
+          <button class="btn" id="checkBtn" type="button">检查</button>
+          <button class="btn btn-ghost btn-danger-text" id="clearCodeBtn" type="button">清空</button>
+        </div>
+      </section>
+
+      <section class="panel" id="panelOutput" role="tabpanel" aria-labelledby="tabBtnOutput">
+        <div class="panel-head">
+          <div class="panel-title">
+            终端输出
+            <span class="task-state" id="taskState" aria-live="polite"></span>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-small btn-ghost" id="clearOutputBtn" type="button">清屏</button>
+          </div>
+        </div>
+        <div class="stdin-bar" id="stdinBar" aria-label="程序标准输入">
+          <input class="text-input stdin-input" id="stdinInput" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入给程序（input()），回车发送" aria-label="标准输入">
+          <button class="btn btn-small btn-primary stdin-send" id="stdinSendBtn" type="button">发送</button>
+          <button class="btn btn-small stdin-eof" id="stdinEofBtn" type="button" disabled>EOF</button>
+        </div>
+        <div class="terminal-wrap">
+          <div class="terminal" id="output" role="log" aria-live="polite"><div class="terminal-empty" id="terminalEmpty">点「运行」加载 Pyodide，首次约 12MB。运行输出会显示在这里。</div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="panelTools" role="tabpanel" aria-labelledby="tabBtnTools">
+        <div class="tools-scroll">
+          <section class="card">
+            <div class="card-head">
+              <h2>环境信息</h2>
+              <span class="badge" id="runtimeBadge">Pyodide</span>
+            </div>
+            <div class="kv"><span>Python 运行时</span><span class="kv-value" id="toolPython">Python 3.14.10 (Pyodide)</span></div>
+            <div class="kv"><span>运行时状态</span><span class="kv-value" id="toolRuntime">未加载</span></div>
+            <div class="kv"><span>应用版本</span><span class="kv-value" id="toolVersion">1.0.0 Web</span></div>
+            <div class="kv"><span>文件数量</span><span class="kv-value" id="toolFileCount">1 个</span></div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <h2>快捷操作</h2>
+              <span class="badge badge-orange">快捷</span>
+            </div>
+            <p class="muted">运行时卡住时可重置；本地数据包括文件、AI 配置和对话历史。</p>
+            <button class="btn btn-block" id="toolResetBtn" type="button">重置运行时</button>
+            <button class="btn btn-block btn-ghost btn-danger-text" id="toolClearDataBtn" type="button">清空本地数据</button>
+            <button class="btn btn-block btn-accent" id="toolExportAllBtn" type="button">导出全部文件</button>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <h2>关于</h2>
+              <span class="badge">PythonKit</span>
+            </div>
+            <p class="muted">PythonKit Web 是纯静态的 Python 编辑器与 AI 助手，代码和聊天记录只保存在当前浏览器。</p>
+            <div class="kv"><span>运行时</span><span class="kv-value">Pyodide 0.28</span></div>
+            <div class="kv"><span>版本</span><span class="kv-value">1.0.0</span></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="panel" id="panelAi" role="tabpanel" aria-labelledby="tabBtnAi">
+        <div class="ai-top">
+          <section class="card ai-toolbar-card">
+            <div class="card-head">
+              <h2>① 选择 AI 动作</h2>
+              <span class="badge" id="aiConfigBadge">未配置</span>
+            </div>
+            <div class="ai-actions" id="aiActions" role="group" aria-label="AI 动作">
+              <button class="ai-chip is-active" type="button" data-ai-action="generate" aria-pressed="true">生成</button>
+              <button class="ai-chip" type="button" data-ai-action="explain" aria-pressed="false">解释</button>
+              <button class="ai-chip" type="button" data-ai-action="comment" aria-pressed="false">注释</button>
+              <button class="ai-chip" type="button" data-ai-action="review" aria-pressed="false">审查</button>
+              <button class="ai-chip" type="button" data-ai-action="fix" aria-pressed="false">修复</button>
+            </div>
+            <div class="ai-source-row">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M14 3v5h5M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="ai-source-label">② 代码来源</span>
+              <span class="ai-source-name" id="aiSourceName">hello.py</span>
+              <button class="ai-more-btn" id="aiMoreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="更多对话操作">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="5" r="1.7" fill="currentColor"/>
+                  <circle cx="12" cy="12" r="1.7" fill="currentColor"/>
+                  <circle cx="12" cy="19" r="1.7" fill="currentColor"/>
+                </svg>
+              </button>
+            </div>
+          </section>
+        </div>
+        <section class="card ai-conversation-card">
+          <div class="card-head">
+            <h2>对话</h2>
+            <span class="ai-state" id="aiState" aria-live="polite"></span>
+          </div>
+          <div class="ai-messages" id="aiMessages" role="log" aria-live="polite">
+            <div class="ai-output-empty" id="aiOutputEmpty">还没有对话。选好动作，在下面输入问题发送。</div>
+          </div>
+        </section>
+        <div class="ai-composer">
+          <textarea class="text-input ai-composer-input" id="aiInput" rows="1" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入问题或追问…" aria-label="AI 问题"></textarea>
+          <button class="btn btn-primary ai-exec" id="aiExecBtn" type="button">执行</button>
+          <button class="btn ai-send" id="aiSendBtn" type="button">发送</button>
+          <button class="btn ai-stop hidden" id="aiStopBtn" type="button">停止</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar" role="tablist" aria-label="主界面">
+      <button class="tab-btn is-active" id="tabBtnCode" type="button" role="tab" aria-selected="true" aria-controls="panelCode">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>代码</span>
+      </button>
+      <button class="tab-btn" id="tabBtnOutput" type="button" role="tab" aria-selected="false" aria-controls="panelOutput">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="m7 9 3 3-3 3M13 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>输出</span>
+      </button>
+      <button class="tab-btn" id="tabBtnTools" type="button" role="tab" aria-selected="false" aria-controls="panelTools">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.3 5.3L4 17l3 3 5.4-5.4a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.3-2.3 2.4-2.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>工具</span>
+      </button>
+      <button class="tab-btn" id="tabBtnAi" type="button" role="tab" aria-selected="false" aria-controls="panelAi">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span>AI</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="modal hidden" id="fileModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-file></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fileModalTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="fileModalTitle">文件</h2>
+        <button class="icon-btn" type="button" data-close-file aria-label="关闭文件列表">✕</button>
+      </div>
+      <div class="new-file-row">
+        <input class="text-input" id="newFileName" type="text" maxlength="80" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="新建文件名，如 demo.py" aria-label="新建文件名">
+        <button class="btn" id="createFileBtn" type="button">新建</button>
+      </div>
+      <div class="file-list-wrap">
+        <ul class="file-list" id="fileList"></ul>
+      </div>
+      <div class="file-modal-actions">
+        <button class="btn btn-small" id="modalImportBtn" type="button">导入 .py</button>
+        <button class="btn btn-small" id="modalExportBtn" type="button">导出当前</button>
+        <button class="btn btn-small btn-ghost" id="modalExportAllBtn" type="button">导出全部</button>
+      </div>
+      <p class="hint">点击文件切换；右侧 ✎ 改名、🗑 删除。导入/导出都是本地文件。</p>
+    </div>
+  </div>
+  <input id="importFileInput" type="file" accept=".py,text/x-python,text/plain" hidden>
+
+  <div class="modal hidden" id="settingsModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-settings></div>
+    <div class="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="settingsTitle">设置</h2>
+        <button class="icon-btn" type="button" data-close-settings aria-label="关闭设置">✕</button>
+      </div>
+      <div class="settings-body">
+        <section class="settings-group">
+          <h3>外观</h3>
+          <div class="theme-seg" role="group" aria-label="主题选择">
+            <button class="theme-opt" type="button" data-theme-choice="system" aria-pressed="false">跟随系统</button>
+            <button class="theme-opt" type="button" data-theme-choice="light" aria-pressed="false">浅色</button>
+            <button class="theme-opt" type="button" data-theme-choice="dark" aria-pressed="false">深色</button>
+          </div>
+        </section>
+        <section class="settings-group">
+          <div class="settings-row">
+            <h3>编辑字号</h3>
+            <span class="settings-value" id="fontSizeValue">100%</span>
+          </div>
+          <input class="font-range" id="fontSizeRange" type="range" min="70" max="130" step="1" value="100" aria-label="编辑字号">
+          <div class="range-labels"><span>70%</span><span>100%</span><span>130%</span></div>
+        </section>
+        <section class="settings-group">
+          <h3>AI 服务设置</h3>
+          <p class="settings-hint">Key 只保存在本机浏览器 localStorage，不会上传到别处。</p>
+          <label class="settings-field">Base URL
+            <input class="text-input settings-input" id="baseUrlInput" type="url" inputmode="url" placeholder="https://api.deepseek.com/v1" autocapitalize="off" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="settings-field">模型
+            <input class="text-input settings-input" id="modelInput" type="text" placeholder="deepseek-chat" autocapitalize="off" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="settings-field">API Key
+            <input class="text-input settings-input" id="apiKeyInput" type="password" placeholder="sk-..." autocomplete="new-password" autocapitalize="off" spellcheck="false">
+          </label>
+        </section>
+        <button class="btn btn-primary btn-block" id="saveSettingsBtn" type="button">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ai-more-layer hidden" id="aiMoreLayer">
+    <div class="ai-more-backdrop" data-close-ai-more></div>
+    <div class="ai-more-menu" id="aiMoreMenu" role="menu">
+      <button class="ai-more-item" id="aiNewChatBtn" type="button" role="menuitem">新对话</button>
+      <button class="ai-more-item" id="aiImportBtn" type="button" role="menuitem">导入历史</button>
+      <button class="ai-more-item ai-more-danger" id="aiClearHistoryBtn" type="button" role="menuitem">清空历史</button>
+    </div>
+  </div>
+  <input id="aiHistoryInput" type="file" accept="application/json,.json" hidden>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
